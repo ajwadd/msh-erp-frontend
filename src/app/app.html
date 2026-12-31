@@ -1,0 +1,695 @@
+<div class="msh-layout" [class.rtl-mode]="i18n.isRtl()">
+  <!-- SIDEBAR NAVIGATION -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <i class="fa-solid fa-star-and-crescent star-icon"></i>
+      </div>
+      <div class="brand-info">
+        <h2>{{ i18n.t().appName }}</h2>
+        <span class="brand-sub">SaaS Hospitality ERP</span>
+      </div>
+    </div>
+
+    <!-- Sélecteur d'établissement -->
+    <div class="property-selector-box">
+      <label><i class="fa-solid fa-hotel"></i> {{ i18n.t().activeProperty }}</label>
+      <select [value]="hospitality.activePropertyId()" (change)="hospitality.activePropertyId.set($any($event.target).value)">
+        @for (prop of hospitality.properties(); track prop.id) {
+          <option [value]="prop.id">{{ prop.name }}</option>
+        }
+      </select>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav class="nav-menu">
+      <button class="nav-item" [class.active]="activeTab() === 'dashboard'" (click)="setTab('dashboard')">
+        <i class="fa-solid fa-chart-pie"></i>
+        <span>{{ i18n.t().dashboard }}</span>
+      </button>
+
+      <button class="nav-item" [class.active]="activeTab() === 'properties'" (click)="setTab('properties')">
+        <i class="fa-solid fa-city"></i>
+        <span>{{ i18n.t().properties }}</span>
+      </button>
+
+      <button class="nav-item" [class.active]="activeTab() === 'rooms'" (click)="setTab('rooms')">
+        <i class="fa-solid fa-door-open"></i>
+        <span>{{ i18n.t().rooms }}</span>
+      </button>
+
+      <button class="nav-item" [class.active]="activeTab() === 'reservations'" (click)="setTab('reservations')">
+        <i class="fa-solid fa-calendar-check"></i>
+        <span>{{ i18n.t().reservations }}</span>
+        <span class="counter-pill">{{ hospitality.reservations().length }}</span>
+      </button>
+
+      <button class="nav-item" [class.active]="activeTab() === 'guests'" (click)="setTab('guests')">
+        <i class="fa-solid fa-users"></i>
+        <span>{{ i18n.t().guests }}</span>
+        <span class="counter-pill">{{ hospitality.guests().length }}</span>
+      </button>
+
+      <button class="nav-item" [class.active]="activeTab() === 'workforce'" (click)="setTab('workforce')">
+        <i class="fa-solid fa-broom"></i>
+        <span>{{ i18n.t().tasks }}</span>
+        <span class="counter-pill">{{ hospitality.tasks().length }}</span>
+      </button>
+
+      <button class="nav-item" [class.active]="activeTab() === 'billing'" (click)="setTab('billing')">
+        <i class="fa-solid fa-file-invoice-dollar"></i>
+        <span>{{ i18n.t().billing }}</span>
+      </button>
+
+      <button class="nav-item concierge-btn" [class.active]="activeTab() === 'concierge'" (click)="setTab('concierge')">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span>{{ i18n.t().concierge }}</span>
+        <span class="ai-sparkle">IA RAG</span>
+      </button>
+    </nav>
+
+    <!-- Footer Sidebar -->
+    <div class="sidebar-footer">
+      <div class="world-cup-badge">
+        <i class="fa-solid fa-trophy"></i>
+        <div>
+          <strong>FIFA 2030 Ready</strong>
+          <small>Maroc - Espagne - Portugal</small>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN VIEWPORT -->
+  <main class="main-content">
+    <!-- TOP NAVBAR -->
+    <header class="topbar glass-panel">
+      <div class="topbar-left">
+        <h1 class="page-title">{{ getActiveTabTitle() }}</h1>
+        <span class="property-tag">{{ hospitality.properties()[0].city }}</span>
+      </div>
+
+      <div class="topbar-right">
+        <!-- Switcher de Langue (FR, AR, EN) -->
+        <div class="lang-switch">
+          <button [class.active]="i18n.currentLang() === 'fr'" (click)="changeLanguage('fr')">FR</button>
+          <button [class.active]="i18n.currentLang() === 'ar'" (click)="changeLanguage('ar')">العربية</button>
+          <button [class.active]="i18n.currentLang() === 'en'" (click)="changeLanguage('en')">EN</button>
+        </div>
+
+        <!-- Bouton action rapide réservation -->
+        <button class="btn btn-primary" (click)="openReservationModal()">
+          <i class="fa-solid fa-plus"></i>
+          <span>{{ i18n.t().newReservation }}</span>
+        </button>
+
+        <!-- Profil utilisateur -->
+        <div class="user-profile">
+          <img src="/images/profile-director.jpg" alt="Directeur Riad" class="avatar">
+          <div class="user-meta">
+            <span class="user-name">Directeur Riad</span>
+            <span class="user-role">Super Admin</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ALERT BANNER SI BESOIN -->
+    @if (alertMessage()) {
+      <div class="alert-banner" [class.alert-success]="alertMessage()?.type === 'success'" [class.alert-danger]="alertMessage()?.type === 'danger'">
+        <i class="fa-solid" [class.fa-circle-check]="alertMessage()?.type === 'success'" [class.fa-triangle-exclamation]="alertMessage()?.type === 'danger'"></i>
+        <span>{{ alertMessage()?.text }}</span>
+        <button class="close-alert" (click)="alertMessage.set(null)">&times;</button>
+      </div>
+    }
+
+    <!-- ========================================================
+         TAB 1 : DASHBOARD (TABLEAU DE BORD)
+         ======================================================== -->
+    @if (activeTab() === 'dashboard') {
+      <div class="dashboard-view">
+        <div class="event-banner glass-panel">
+          <div class="banner-content">
+            <span class="banner-pill"><i class="fa-solid fa-futbol"></i> Vision Maroc 2030</span>
+            <h3>{{ i18n.t().worldCup2030Banner }}</h3>
+            <p>Moniteur de tarification en temps réel pour l'anticipation des flux touristiques internationaux.</p>
+          </div>
+          <div class="banner-stat">
+            <div class="kpi-val">+140%</div>
+            <div class="kpi-lbl">Demande prévisionnelle</div>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card glass-panel">
+            <div class="kpi-icon gold"><i class="fa-solid fa-bed"></i></div>
+            <div class="kpi-data">
+              <span class="kpi-title">{{ i18n.t().occupancyRate }}</span>
+              <strong class="kpi-number">83.3 %</strong>
+              <small class="kpi-trend positive"><i class="fa-solid fa-arrow-up"></i> +12.4% ce mois</small>
+            </div>
+          </div>
+
+          <div class="kpi-card glass-panel">
+            <div class="kpi-icon emerald"><i class="fa-solid fa-coins"></i></div>
+            <div class="kpi-data">
+              <span class="kpi-title">{{ i18n.t().monthlyRevenue }}</span>
+              <strong class="kpi-number">31 900 {{ i18n.t().currency }}</strong>
+              <small class="kpi-trend positive"><i class="fa-solid fa-arrow-up"></i> +8.1% vs N-1</small>
+            </div>
+          </div>
+
+          <div class="kpi-card glass-panel">
+            <div class="kpi-icon blue"><i class="fa-solid fa-plane-arrival"></i></div>
+            <div class="kpi-data">
+              <span class="kpi-title">{{ i18n.t().arrivalsToday }}</span>
+              <strong class="kpi-number">2</strong>
+              <small class="kpi-sub">Sarah Jenkins (Suite 103)</small>
+            </div>
+          </div>
+
+          <div class="kpi-card glass-panel">
+            <div class="kpi-icon terracotta"><i class="fa-solid fa-shield-halved"></i></div>
+            <div class="kpi-data">
+              <span class="kpi-title">{{ i18n.t().preventDoubleBooking }}</span>
+              <strong class="kpi-number">100%</strong>
+              <small class="badge badge-success">{{ i18n.t().antiDoubleBookingBadge }}</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-split">
+          <div class="split-col glass-panel">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-calendar-days"></i> Séjours Actifs au Riad</h3>
+              <button class="btn btn-secondary" (click)="setTab('reservations')">Voir tout</button>
+            </div>
+            <div class="table-responsive">
+              <table class="msh-table">
+                <thead>
+                  <tr>
+                    <th>{{ i18n.t().guestName }}</th>
+                    <th>{{ i18n.t().roomNumber }}</th>
+                    <th>Dates</th>
+                    <th>{{ i18n.t().status }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (res of hospitality.reservations(); track res.id) {
+                    <tr>
+                      <td>
+                        <strong>{{ res.guestName }}</strong>
+                        <small class="d-block text-muted">{{ res.reference }}</small>
+                      </td>
+                      <td><span class="room-pill">{{ res.roomNumber }} - {{ res.roomType }}</span></td>
+                      <td>{{ res.checkIn }} &rarr; {{ res.checkOut }}</td>
+                      <td><span class="badge badge-success">{{ res.status }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Quick Concierge AI Teaser -->
+          <div class="split-col glass-panel concierge-card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Concierge IA en direct</h3>
+              <span class="badge badge-info">RAG 3 Langues</span>
+            </div>
+            <div class="concierge-preview-body">
+              <p class="preview-text">« Marhaban ! Le petit-déjeuner marocain traditionnel est servi sur le rooftop de 7h30 à 11h00. »</p>
+              <div class="sample-tags">
+                <button (click)="setTab('concierge'); askQuickPrompt('Le petit-déjeuner est-il inclus ?')">Petit-déjeuner</button>
+                <button (click)="setTab('concierge'); askQuickPrompt('Hammam et Spa')">Hammam</button>
+                <button (click)="setTab('concierge'); askQuickPrompt('Navettes Coupe du Monde 2030')">Coupe du Monde 2030</button>
+              </div>
+            </div>
+            <button class="btn btn-gold w-100" (click)="setTab('concierge')">
+              <i class="fa-solid fa-comments"></i> Ouvrir la console IA
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================
+         TAB 2 : ÉTABLISSEMENTS
+         ======================================================== -->
+    @if (activeTab() === 'properties') {
+      <div class="properties-view">
+        <div class="grid-cards">
+          @for (prop of hospitality.properties(); track prop.id) {
+            <div class="property-card glass-panel">
+              <div class="prop-img-box" [style.backgroundImage]="'url(' + prop.image + ')'">
+                <span class="prop-rating"><i class="fa-solid fa-star"></i> {{ prop.rating }}</span>
+                <span class="prop-type-badge">{{ prop.type }}</span>
+              </div>
+              <div class="prop-body">
+                <h3>{{ prop.name }}</h3>
+                <p class="prop-city"><i class="fa-solid fa-location-dot"></i> {{ prop.city }}</p>
+                <div class="prop-meta">
+                  <span><strong>{{ prop.totalRooms }}</strong> Chambres & Suites</span>
+                  <span class="currency-badge">MAD (Dirham)</span>
+                </div>
+                <div class="prop-actions">
+                  <button class="btn btn-secondary" (click)="setTab('rooms')">Gérer les chambres</button>
+                  <button class="btn btn-primary" (click)="setTab('reservations')">Planning</button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================
+         TAB 3 : CHAMBRES & DISPONIBILITÉS
+         ======================================================== -->
+    @if (activeTab() === 'rooms') {
+      <div class="rooms-view">
+        <div class="rooms-grid">
+          @for (room of hospitality.rooms(); track room.id) {
+            <div class="room-card glass-panel" [class.room-available]="room.status === 'AVAILABLE'" [class.room-occupied]="room.status === 'OCCUPIED'">
+              <div class="room-top">
+                <div class="room-header-left">
+                  <span class="room-badge-number">N° {{ room.number }}</span>
+                  <span class="room-floor">Étage {{ room.floor }}</span>
+                </div>
+                <span class="badge" 
+                      [class.badge-success]="room.status === 'AVAILABLE'"
+                      [class.badge-danger]="room.status === 'OCCUPIED'"
+                      [class.badge-warning]="room.status === 'CLEANING'">
+                  {{ room.status }}
+                </span>
+              </div>
+
+              <div class="room-content">
+                <h4>{{ room.type }}</h4>
+                <div class="room-specs">
+                  <span><i class="fa-solid fa-user-group"></i> Capacité : {{ room.capacity }} pers.</span>
+                  <span><i class="fa-solid fa-wifi"></i> WiFi Fibre</span>
+                </div>
+                <div class="room-pricing">
+                  <span class="price-val">{{ room.pricePerNight }} {{ i18n.t().currency }}</span>
+                  <span class="price-unit">/ nuit</span>
+                </div>
+              </div>
+
+              <div class="room-bottom">
+                @if (room.status === 'AVAILABLE') {
+                  <button class="btn btn-primary w-100" (click)="selectedRoomNumber = room.number; openReservationModal()">
+                    <i class="fa-solid fa-bookmark"></i> Réserver cette chambre
+                  </button>
+                } @else {
+                  <button class="btn btn-secondary w-100" (click)="setTab('reservations')">
+                    <i class="fa-solid fa-eye"></i> Voir le dossier
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================
+         TAB 4 : RÉSERVATIONS & ANTI-DOUBLE RÉSERVATION
+         ======================================================== -->
+    @if (activeTab() === 'reservations') {
+      <div class="reservations-view glass-panel">
+        <div class="panel-header">
+          <div>
+            <h3>{{ i18n.t().reservations }}</h3>
+            <p class="subtitle">Gestion des flux, vérification instantanée de disponibilité et protection de cohérence transactionnelle.</p>
+          </div>
+          <button class="btn btn-primary" (click)="openReservationModal()">
+            <i class="fa-solid fa-plus"></i> {{ i18n.t().newReservation }}
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="msh-table">
+            <thead>
+              <tr>
+                <th>Référence</th>
+                <th>{{ i18n.t().guestName }}</th>
+                <th>Chambre</th>
+                <th>{{ i18n.t().checkIn }}</th>
+                <th>{{ i18n.t().checkOut }}</th>
+                <th>{{ i18n.t().totalPrice }}</th>
+                <th>{{ i18n.t().status }}</th>
+                <th>{{ i18n.t().actions }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (res of hospitality.reservations(); track res.id) {
+                <tr>
+                  <td><code>{{ res.reference }}</code></td>
+                  <td>
+                    <strong>{{ res.guestName }}</strong>
+                    <div class="text-muted">{{ res.guestEmail }}</div>
+                  </td>
+                  <td><span class="room-pill">{{ res.roomNumber }} - {{ res.roomType }}</span></td>
+                  <td>{{ res.checkIn }}</td>
+                  <td>{{ res.checkOut }}</td>
+                  <td><strong>{{ res.totalAmount }} {{ i18n.t().currency }}</strong></td>
+                  <td>
+                    <span class="badge" 
+                          [class.badge-success]="res.status === 'CHECKED_IN'"
+                          [class.badge-info]="res.status === 'CONFIRMED'">
+                      {{ res.status }}
+                    </span>
+                  </td>
+                  <td>
+                    <button class="icon-btn text-danger" title="Annuler la réservation" (click)="res.status = 'CANCELLED'">
+                      <i class="fa-solid fa-ban"></i>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================
+         TAB 5 : GUESTS (CRM VOYAGEURS)
+         ======================================================== -->
+    @if (activeTab() === 'guests') {
+      <div class="guests-view glass-panel">
+        <div class="panel-header">
+          <div>
+            <h3>{{ i18n.t().guests }}</h3>
+            <p class="subtitle">Historique des séjours, préférences personnelles et conformité CNDP (Loi 09-08).</p>
+          </div>
+          <button class="btn btn-primary" (click)="openGuestModal()">
+            <i class="fa-solid fa-user-plus"></i> {{ i18n.t().newGuest }}
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="msh-table">
+            <thead>
+              <tr>
+                <th>Voyageur</th>
+                <th>Coordonnées</th>
+                <th>Nationalité / CIN</th>
+                <th>Séjours</th>
+                <th>Dépenses (MAD)</th>
+                <th>Préférences</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (g of hospitality.guests(); track g.id) {
+                <tr>
+                  <td>
+                    <strong>{{ g.fullName }}</strong>
+                    <small class="d-block text-muted">ID: {{ g.id }}</small>
+                  </td>
+                  <td>
+                    <div>{{ g.email }}</div>
+                    <small class="text-muted">{{ g.phone }}</small>
+                  </td>
+                  <td>
+                    <span>{{ g.nationality }}</span>
+                    <small class="d-block text-muted">{{ g.passportOrCin }}</small>
+                  </td>
+                  <td><span class="badge badge-info">{{ g.staysCount }} séjours</span></td>
+                  <td><strong>{{ g.totalSpent }} {{ i18n.t().currency }}</strong></td>
+                  <td><small class="text-muted">{{ g.preferences }}</small></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================
+         TAB 6 : WORKFORCE (ÉQUIPES & ENTRETIEN)
+         ======================================================== -->
+    @if (activeTab() === 'workforce') {
+      <div class="workforce-view glass-panel">
+        <div class="panel-header">
+          <div>
+            <h3>{{ i18n.t().tasks }}</h3>
+            <p class="subtitle">Nettoyage des chambres après check-out, maintenance et interventions du personnel.</p>
+          </div>
+        </div>
+
+        <div class="tasks-grid">
+          @for (task of hospitality.tasks(); track task.id) {
+            <div class="task-card glass-panel" [class.completed]="task.status === 'COMPLETED'">
+              <div class="task-top">
+                <span class="badge" 
+                      [class.badge-danger]="task.priority === 'URGENT'"
+                      [class.badge-warning]="task.priority === 'HIGH'"
+                      [class.badge-info]="task.priority === 'MEDIUM' || task.priority === 'LOW'">
+                  {{ task.priority }}
+                </span>
+                <span class="task-due"><i class="fa-solid fa-clock"></i> {{ task.dueDate }}</span>
+              </div>
+              <h4>{{ task.title }}</h4>
+              <div class="task-meta">
+                <span><i class="fa-solid fa-door-open"></i> Chambre {{ task.roomNumber }}</span>
+                <span><i class="fa-solid fa-user"></i> {{ task.assignedTo }}</span>
+              </div>
+              <div class="task-footer">
+                <button class="btn btn-secondary w-100" (click)="hospitality.toggleTaskStatus(task.id)">
+                  <i class="fa-solid" [class.fa-check]="task.status !== 'COMPLETED'" [class.fa-rotate-left]="task.status === 'COMPLETED'"></i>
+                  {{ task.status === 'COMPLETED' ? 'Marquer à refaire' : 'Terminer la tâche' }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================
+         TAB 7 : BILLING (FACTURES & RÈGLEMENTS)
+         ======================================================== -->
+    @if (activeTab() === 'billing') {
+      <div class="billing-view glass-panel">
+        <div class="panel-header">
+          <div>
+            <h3>{{ i18n.t().billing }}</h3>
+            <p class="subtitle">Gestion des factures conformes à la fiscalité hôtelière marocaine (TVA 10% + Taxe de séjour TPT).</p>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="msh-table">
+            <thead>
+              <tr>
+                <th>{{ i18n.t().invoiceNumber }}</th>
+                <th>Client</th>
+                <th>{{ i18n.t().subtotalHt }}</th>
+                <th>{{ i18n.t().vatAmount }}</th>
+                <th>{{ i18n.t().touristTax }}</th>
+                <th>{{ i18n.t().totalTtc }}</th>
+                <th>{{ i18n.t().status }}</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (inv of hospitality.invoices(); track inv.id) {
+                <tr>
+                  <td><code>{{ inv.invoiceNumber }}</code></td>
+                  <td><strong>{{ inv.guestName }}</strong></td>
+                  <td>{{ inv.subtotalHt }} MAD</td>
+                  <td>{{ inv.vatAmount }} MAD</td>
+                  <td>{{ inv.touristTax }} MAD</td>
+                  <td><strong class="text-gold">{{ inv.totalTtc }} MAD</strong></td>
+                  <td>
+                    <span class="badge" [class.badge-success]="inv.status === 'PAID'" [class.badge-warning]="inv.status === 'ISSUED'">
+                      {{ inv.status }}
+                    </span>
+                  </td>
+                  <td>
+                    @if (inv.status !== 'PAID') {
+                      <button class="btn btn-primary" (click)="hospitality.payInvoice(inv.id)">
+                        <i class="fa-solid fa-credit-card"></i> Encaisser
+                      </button>
+                    } @else {
+                      <span class="badge badge-success"><i class="fa-solid fa-check"></i> Réglée</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- ========================================================
+         TAB 8 : CONCIERGE IA (RAG MULTILINGUE)
+         ======================================================== -->
+    @if (activeTab() === 'concierge') {
+      <div class="concierge-view glass-panel">
+        <div class="chat-header">
+          <div class="chat-header-info">
+            <div class="ai-avatar"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+            <div>
+              <h3>Concierge Virtuel IA (Approche RAG)</h3>
+              <p>Français · العربية · English — Réponses basées exclusivement sur les documents validés du Riad</p>
+            </div>
+          </div>
+          <span class="badge badge-success"><i class="fa-solid fa-circle"></i> En ligne 24/7</span>
+        </div>
+
+        <!-- Messages Chat -->
+        <div class="chat-history">
+          @for (msg of hospitality.chatMessages(); track msg.timestamp + msg.text) {
+            <div class="chat-row" [class.user-row]="msg.sender === 'user'" [class.ai-row]="msg.sender === 'ai'">
+              <div class="chat-bubble">
+                <p>{{ msg.text }}</p>
+                <div class="bubble-meta">
+                  <span class="timestamp">{{ msg.timestamp }}</span>
+                  @if (msg.sourceDoc) {
+                    <span class="source-tag"><i class="fa-solid fa-file-check"></i> {{ msg.sourceDoc }}</span>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Quick Prompts -->
+        <div class="quick-prompts">
+          <span>Suggestions :</span>
+          <button (click)="askQuickPrompt('Le petit-déjeuner est-il inclus dans la réservation ?')">Petit-déjeuner inclus ?</button>
+          <button (click)="askQuickPrompt('Quels sont les horaires et tarifs du Hammam & Spa ?')">Hammam & Spa</button>
+          <button (click)="askQuickPrompt('Quels services sont prévus pour la Coupe du Monde 2030 ?')">Coupe du Monde 2030</button>
+          <button (click)="askQuickPrompt('Quel est le code du réseau Wi-Fi ?')">Code WiFi</button>
+        </div>
+
+        <!-- Chat Input Form -->
+        <form class="chat-input-bar" (submit)="sendChatMessage(); $event.preventDefault()">
+          <input type="text" [(ngModel)]="chatInput" name="chatInput" [placeholder]="i18n.t().conciergePlaceholder" autocomplete="off">
+          <button type="submit" class="btn btn-gold">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
+      </div>
+    }
+  </main>
+
+  <!-- ========================================================
+       MODAL NOUVELLE RÉSERVATION
+       ======================================================== -->
+  @if (showReservationModal()) {
+    <div class="modal-backdrop" (click)="closeReservationModal()">
+      <div class="modal-dialog glass-panel" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-calendar-plus"></i> {{ i18n.t().newReservation }}</h3>
+          <button class="close-modal" (click)="closeReservationModal()">&times;</button>
+        </div>
+
+        <form (submit)="submitReservation(); $event.preventDefault()" class="modal-form">
+          <div class="form-group">
+            <label>{{ i18n.t().guestName }} *</label>
+            <input type="text" [(ngModel)]="guestName" name="guestName" placeholder="Ex: Mehdi Alaoui" required>
+          </div>
+
+          <div class="form-group">
+            <label>Email du voyageur *</label>
+            <input type="email" [(ngModel)]="guestEmail" name="guestEmail" placeholder="Ex: mehdi.alaoui@gmail.com" required>
+          </div>
+
+          <div class="form-group">
+            <label>{{ i18n.t().roomNumber }} *</label>
+            <select [(ngModel)]="selectedRoomNumber" name="selectedRoomNumber">
+              @for (room of hospitality.rooms(); track room.id) {
+                <option [value]="room.number">Chambre {{ room.number }} — {{ room.type }} ({{ room.pricePerNight }} MAD)</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>{{ i18n.t().checkIn }} (Arrivée) *</label>
+              <input type="date" [(ngModel)]="checkInDate" name="checkInDate" required>
+            </div>
+            <div class="form-group">
+              <label>{{ i18n.t().checkOut }} (Départ) *</label>
+              <input type="date" [(ngModel)]="checkOutDate" name="checkOutDate" required>
+            </div>
+          </div>
+
+          <div class="anti-booking-info">
+            <i class="fa-solid fa-lock text-gold"></i>
+            <small>Vérification de non-chevauchement [Arrivée, Départ) assurée par PostgreSQL btree_gist.</small>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeReservationModal()">Annuler</button>
+            <button type="submit" class="btn btn-primary">Valider la Réservation</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- ========================================================
+       MODAL NOUVEAU CLIENT (CRM & CNDP)
+       ======================================================== -->
+  @if (showGuestModal()) {
+    <div class="modal-backdrop" (click)="closeGuestModal()">
+      <div class="modal-dialog glass-panel" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-user-plus"></i> {{ i18n.t().newGuest }}</h3>
+          <button class="close-modal" (click)="closeGuestModal()">&times;</button>
+        </div>
+
+        <form (submit)="submitGuest(); $event.preventDefault()" class="modal-form">
+          <div class="form-group">
+            <label>Nom complet *</label>
+            <input type="text" [(ngModel)]="newGuestFullName" name="newGuestFullName" placeholder="Ex: Hicham El Guerrouj" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Email *</label>
+              <input type="email" [(ngModel)]="newGuestEmail" name="newGuestEmail" placeholder="client@domaine.ma" required>
+            </div>
+            <div class="form-group">
+              <label>Téléphone</label>
+              <input type="text" [(ngModel)]="newGuestPhone" name="newGuestPhone" placeholder="+212 6XX XX XX XX">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nationalité</label>
+              <input type="text" [(ngModel)]="newGuestNationality" name="newGuestNationality" placeholder="Marocaine">
+            </div>
+            <div class="form-group">
+              <label>CIN ou Passeport *</label>
+              <input type="text" [(ngModel)]="newGuestCin" name="newGuestCin" placeholder="Ex: AB123456" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Préférences & Régime de séjour</label>
+            <textarea [(ngModel)]="newGuestPreferences" name="newGuestPreferences" rows="2" placeholder="Étage élevé, petit-déjeuner sans gluten, etc."></textarea>
+          </div>
+
+          <div class="anti-booking-info">
+            <i class="fa-solid fa-shield-halved text-gold"></i>
+            <small>Conformité CNDP Loi 09-08 : Consentement du client enregistré.</small>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeGuestModal()">Annuler</button>
+            <button type="submit" class="btn btn-primary">Créer la Fiche</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>
